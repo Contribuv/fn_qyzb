@@ -1,0 +1,43 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>404 - {{.appName}}</title>
+    <link rel="stylesheet" href="{{prefix "/static/css/common.css"}}?v={{version}}">
+    <script src="{{prefix "/static/js/theme.js"}}?v={{version}}"></script>
+    <script src="{{prefix "/static/js/common.js"}}?v={{version}}"></script>
+    <style>
+        .error-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .error-card {
+            text-align: center;
+            max-width: 360px;
+        }
+        .error-card .code {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--c-primary);
+            line-height: 1;
+            margin-bottom: 12px;
+        }
+        .error-card h2 { font-size: 1.1rem; margin-bottom: 8px; }
+        .error-card p { font-size: .85rem; color: var(--c-text-soft); margin-bottom: 24px; }
+    </style>
+</head>
+<body>
+    <div class="error-page">
+        <div class="error-card">
+            <div class="code">404</div>
+            <h2>页面未找到</h2>
+            <p>您访问的页面不存在或已被移除</p>
+            <a href="{{prefix "/"}}" class="btn btn-primary">返回首页</a>
+        </div>
+    </div>
+</body>
+</html>

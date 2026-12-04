@@ -1,0 +1,460 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{.room.Name}} - {{.appName}}</title>
+    <link rel="stylesheet" href="{{prefix "/static/css/common.css"}}?v={{version}}">
+    <script src="{{prefix "/static/js/theme.js"}}?v={{version}}"></script>
+    <script src="{{prefix "/static/js/common.js"}}?v={{version}}"></script>
+    <link rel="stylesheet" href="{{prefix "/static/css/chat.css"}}?v={{version}}">
+    <style>
+        .lightbox{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;}
+        .lightbox-mask{position:absolute;inset:0;background:rgba(0,0,0,.85);}
+        .lightbox-body{position:relative;z-index:1;max-width:94vw;max-height:94vh;}
+        .lightbox-img{max-width:92vw;max-height:88vh;object-fit:contain;border-radius:4px;box-shadow:0 4px 30px rgba(0,0,0,.5);cursor:zoom-in;user-select:none;-webkit-user-select:none;transition:transform .15s ease;}
+        .lightbox-close,.lightbox-prev,.lightbox-next{position:fixed;z-index:2;background:rgba(255,255,255,.12);border:none;color:#fff;font-size:1.5rem;line-height:1;cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;}
+        .lightbox-close{top:16px;right:18px;width:40px;height:40px;}
+        .lightbox-close:hover,.lightbox-prev:hover,.lightbox-next:hover{background:rgba(255,255,255,.28);}
+        .lightbox-prev,.lightbox-next{top:50%;transform:translateY(-50%);width:44px;height:44px;font-size:2rem;}
+        .lightbox-prev{left:14px;}
+        .lightbox-next{right:14px;}
+        .lightbox-count{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);color:#fff;font-size:.85rem;background:rgba(0,0,0,.45);padding:4px 12px;border-radius:12px;z-index:2;}
+        .img-grid img.chat-img{cursor:zoom-in;}
+    </style>
+</head>
+<body class="chat-page" data-room-id="{{.room.ID}}" data-user-id="{{.userId}}" data-nickname="{{.nickname}}" data-avatar="{{.avatar}}">
+    {{template "partials/header.html" dict "appName" .appName "active" "chat" "nickname" .nickname}}
+
+    <div id="sidebarMask"></div>
+
+    <div class="chat-page-wrap">
+        <div class="chat-container">
+            <div class="chat-sidebar" id="chatSidebar">
+                <div class="sidebar-head">
+                    <a href="{{prefix "/room"}}" class="back-btn">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+                    </a>
+                    <span class="title">{{.appName}}</span>
+                </div>
+                <div class="sidebar-room-info">
+                    <div class="sidebar-room-avatar">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </div>
+                    <h3>{{.room.Name}}</h3>
+                    {{if .room.Description}}<p>{{.room.Description}}</p>{{end}}
+                </div>
+                <div class="sidebar-actions">
+                    <button class="btn btn-outline btn-sm" id="clearScreenBtn">清屏</button>
+                    {{if .isAdmin}}<button class="btn btn-outline btn-danger btn-sm" id="clearHistoryBtn">清空</button>{{end}}
+                </div>
+                <div class="sidebar-online">
+                    <div class="section-label">
+                        在线 <span class="online-badge" id="onlineCount">0</span>
+                    </div>
+                    <div id="onlineList"></div>
+                </div>
+            </div>
+
+            <div class="chat-main">
+                <div class="chat-main-header">
+                    <button class="sidebar-toggle" id="sidebarToggle">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+                    </button>
+                    <span class="room-title">{{.room.Name}}</span>
+                </div>
+
+                <div class="chat-messages" id="messages">
+                    <div class="empty-state" style="padding:60px 0;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                        <p>暂无消息，发送第一条消息吧</p>
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <div class="img-preview-row" id="imgPreviewRow" style="display:none;"></div>
+                    <div class="chat-input-row">
+                        <textarea id="messageInput" placeholder="输入消息..." rows="1"></textarea>
+                        <input type="file" id="imageFileInput" accept="image/jpeg,image/png,image/gif,image/webp" multiple style="display:none;">
+                        <button class="send-btn img-btn" id="imageBtn" title="发送图片（最多10张）">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                        </button>
+                        <button class="send-btn" id="sendBtn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="lightbox" id="lightbox" style="display:none;">
+        <div class="lightbox-mask" id="lightboxMask"></div>
+        <div class="lightbox-body">
+            <img class="lightbox-img" id="lightboxImg" alt="图片预览">
+        </div>
+        <button class="lightbox-close" id="lightboxClose" title="关闭">✕</button>
+        <button class="lightbox-prev" id="lightboxPrev" title="上一张">‹</button>
+        <button class="lightbox-next" id="lightboxNext" title="下一张">›</button>
+        <div class="lightbox-count" id="lightboxCount"></div>
+    </div>
+
+    <script>
+        var body = document.body;
+        var roomId = parseInt(body.getAttribute('data-room-id'), 10);
+        var myUserId = parseInt(body.getAttribute('data-user-id'), 10);
+        var myNickname = body.getAttribute('data-nickname');
+        var myAvatar = body.getAttribute('data-avatar') || '/static/images/avatar.png';
+
+        var ws;
+        var messages = document.getElementById('messages');
+        var onlineList = document.getElementById('onlineList');
+        var onlineCount = document.getElementById('onlineCount');
+        var messageInput = document.getElementById('messageInput');
+        var sendBtn = document.getElementById('sendBtn');
+        var sidebarToggle = document.getElementById('sidebarToggle');
+        var chatSidebar = document.getElementById('chatSidebar');
+        var sidebarMask = document.getElementById('sidebarMask');
+        var clearScreenBtn = document.getElementById('clearScreenBtn');
+        var clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+        function connect() {
+            var protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(protocol + '//' + location.host + '{{prefix "/ws/chat"}}?room_id=' + roomId + '&user_id=' + myUserId + '&nickname=' + encodeURIComponent(myNickname));
+
+            ws.onopen = function() {
+                console.log('已连接');
+                loadHistory();
+            };
+            ws.onclose = function() { setTimeout(connect, 2000); };
+            ws.onerror = function(e) { console.error('连接错误', e); };
+
+            ws.onmessage = function(e) {
+                try {
+                    var raw = JSON.parse(e.data);
+                    var msgType = raw.type;
+                    var payload = raw.data;
+                    if (msgType === 'message') {
+                        addMessage(payload);
+                    } else if (msgType === 'onlineUsers') {
+                        renderOnline(payload || []);
+                    }
+                } catch(err) { console.error(err); }
+            };
+        }
+
+        function loadHistory() {
+            fetch('{{prefix "/api/room/"}}' + roomId + '/latest-messages')
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    var list = res.data || res.messages || res || [];
+                    if (!list.length) return;
+                    messages.innerHTML = '';
+                    list.forEach(function(m) { addMessage(m); });
+                    messages.scrollTop = messages.scrollHeight;
+                })
+                .catch(function(err) { console.error('加载历史失败', err); });
+        }
+
+        function addMessage(msg) {
+            var empty = messages.querySelector('.empty-state');
+            if (empty) messages.innerHTML = '';
+            var isSelf = msg.user_id == myUserId;
+            var div = document.createElement('div');
+            div.className = 'msg' + (isSelf ? ' self' : '');
+            var avatarUrl = msg.avatar || '/static/images/avatar.png';
+            var initial = (msg.nickname || '?').charAt(0);
+            var timeStr = msg.created_at || '';
+            if (timeStr) {
+                try {
+                    var d = new Date(timeStr);
+                    timeStr = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+                } catch(e) {}
+            }
+            div.innerHTML = '<div class="msg-avatar"><img src="' + escapeHtml(avatarUrl) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';"><span style="display:none">' + initial + '</span></div>' +
+                '<div class="msg-body">' +
+                    '<div class="msg-meta"><span class="name">' + escapeHtml(msg.nickname) + '</span>' + escapeHtml(timeStr) + '</div>' +
+                    '<div class="msg-content">' + formatContent(msg) + '</div>' +
+                '</div>';
+            messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+        // 图片异步加载：全部加载/失败后再滚动一次到底，避免多图未撑开高度导致滚动不完整
+        if (msg.type === 'image') {
+            var imgs = div.querySelectorAll('img.chat-img');
+            if (imgs.length) {
+                var imgDone = 0;
+                var imgTotal = imgs.length;
+                var scrollAfterImg = function() {
+                    imgDone++;
+                    if (imgDone >= imgTotal) messages.scrollTop = messages.scrollHeight;
+                };
+                imgs.forEach(function(img) {
+                    if (img.complete) { scrollAfterImg(); }
+                    else { img.addEventListener('load', scrollAfterImg); img.addEventListener('error', scrollAfterImg); }
+                });
+            }
+        }
+    }
+
+        function formatContent(msg) {
+            if (msg.type === 'image') {
+                var urls = [];
+                try { urls = JSON.parse(msg.content); } catch(e) { urls = []; }
+                if (!Array.isArray(urls) || !urls.length) return escapeHtml(msg.content);
+                return '<div class="img-grid">' + urls.map(function(u) {
+                    return '<img class="chat-img" src="' + escapeHtml(u) + '" alt="图片" loading="lazy" onerror="this.classList.add(\'broken\');">';
+                }).join('') + '</div>';
+            }
+            return formatMessage(msg.content);
+        }
+
+        function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+        function renderOnline(users) {
+            var filteredUsers = users.filter(function(u) {
+                return parseInt(u.user_id, 10) !== myUserId;
+            });
+            onlineCount.textContent = filteredUsers.length;
+            if (filteredUsers.length === 0) {
+                onlineList.innerHTML = '<div style="font-size:.72rem;color:var(--c-text-muted);text-align:center;padding:20px 0;">暂无在线用户</div>';
+                return;
+            }
+            onlineList.innerHTML = filteredUsers.map(function(u) {
+                var avatarUrl = u.avatar || '/static/images/avatar.png';
+                var initial = (u.nickname || '?').charAt(0);
+                return '<div class="online-user" data-user-id="' + u.user_id + '" data-nickname="' + escapeHtml(u.nickname) + '"><span class="online-user-avatar"><img src="' + escapeHtml(avatarUrl) + '" alt="" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';"><span style="display:none">' + initial + '</span></span><span class="online-user-name">' + escapeHtml(u.nickname) + '</span></div>';
+            }).join('');
+            onlineList.querySelectorAll('.online-user').forEach(function(el) {
+                el.addEventListener('click', function() {
+                    var nickname = el.getAttribute('data-nickname');
+                    var userId = parseInt(el.getAttribute('data-user-id'), 10);
+                    if (userId === myUserId) return;
+                    insertMention(nickname, userId);
+                    if (chatSidebar.classList.contains('show')) {
+                        chatSidebar.classList.remove('show');
+                        sidebarMask.classList.remove('show');
+                    }
+                });
+            });
+        }
+
+        function insertMention(nickname, userId) {
+            if (parseInt(userId, 10) === myUserId) return;
+            var mentionText = '@' + nickname + ' ';
+            var content = messageInput.value;
+            var pattern = new RegExp('@' + nickname.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '(\\s|$)', 'g');
+            if (pattern.test(content)) return;
+            var endPos = messageInput.selectionEnd;
+            var before = content.substring(0, endPos);
+            var after = content.substring(endPos);
+            messageInput.value = before + mentionText + after;
+            var newPos = endPos + mentionText.length;
+            messageInput.focus();
+            messageInput.setSelectionRange(newPos, newPos);
+            messageInput.style.height = 'auto';
+            messageInput.style.height = Math.min(messageInput.scrollHeight, 100) + 'px';
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+
+        function formatMessage(text) {
+            var html = escapeHtml(text);
+            html = html.replace(/(@\S+)/g, '<span class="mention">$1</span>');
+            return html;
+        }
+
+        function sendMessage() {
+            var content = messageInput.value.trim();
+            if (!content) return;
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'message', data: { content: content } }));
+            }
+            messageInput.value = '';
+            messageInput.style.height = 'auto';
+        }
+
+        function clearScreen() {
+            if (!confirm('确定要清屏吗？（仅清除本地显示，不删除服务器记录）')) return;
+            messages.innerHTML = '<div class="empty-state" style="padding:60px 0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><p>屏幕已清空</p></div>';
+        }
+
+        function clearHistory() {
+            if (!confirm('确定要清除本房间所有聊天记录吗？此操作不可撤销！')) return;
+            fetch('{{prefix "/api/room/"}}' + roomId + '/messages', { method: 'DELETE' })
+                .then(function(r) { return r.json(); })
+                .then(function(res) {
+                    if (res.success) {
+                        messages.innerHTML = '<div class="empty-state" style="padding:60px 0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><p>聊天记录已清除</p></div>';
+                    } else {
+                        alert(res.message || '清除失败');
+                    }
+                })
+                .catch(function() { alert('清除失败'); });
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+        });
+        messageInput.addEventListener('input', function() {
+            messageInput.style.height = 'auto';
+            messageInput.style.height = Math.min(messageInput.scrollHeight, 100) + 'px';
+        });
+
+        sidebarToggle.addEventListener('click', function() {
+            chatSidebar.classList.toggle('show');
+            sidebarMask.classList.toggle('show');
+        });
+        sidebarMask.addEventListener('click', function() {
+            chatSidebar.classList.remove('show');
+            sidebarMask.classList.remove('show');
+        });
+
+        clearScreenBtn.addEventListener('click', clearScreen);
+        if (clearHistoryBtn) { clearHistoryBtn.addEventListener('click', clearHistory); }
+
+        // 图片上传相关
+        var imageFileInput = document.getElementById('imageFileInput');
+        var imageBtn = document.getElementById('imageBtn');
+        var imgPreviewRow = document.getElementById('imgPreviewRow');
+        var pendingImages = [];
+
+        imageBtn.addEventListener('click', function() { imageFileInput.click(); });
+
+        imageFileInput.addEventListener('change', function() {
+            var files = Array.from(imageFileInput.files);
+            if (files.length > 10) { alert('最多选择 10 张图片'); imageFileInput.value = ''; return; }
+            pendingImages = files;
+            renderImagePreview();
+            imageFileInput.value = '';
+        });
+
+        function renderImagePreview() {
+            if (!pendingImages.length) { imgPreviewRow.style.display = 'none'; imgPreviewRow.innerHTML = ''; return; }
+            imgPreviewRow.style.display = 'flex';
+            imgPreviewRow.innerHTML = pendingImages.map(function(f, i) {
+                return '<div class="img-preview-item"><img src="' + URL.createObjectURL(f) + '" alt=""><button class="img-preview-remove" data-idx="' + i + '">✕</button></div>';
+            }).join('') + '<button class="send-img-btn" id="sendImageBtn">发送图片(' + pendingImages.length + ')</button>';
+
+            document.getElementById('sendImageBtn').addEventListener('click', sendImages);
+            imgPreviewRow.querySelectorAll('.img-preview-remove').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    var idx = parseInt(btn.getAttribute('data-idx'), 10);
+                    pendingImages.splice(idx, 1);
+                    renderImagePreview();
+                });
+            });
+        }
+
+        function sendImages() {
+            if (!pendingImages.length) return;
+            var formData = new FormData();
+            pendingImages.forEach(function(f) { formData.append('images', f); });
+
+            var sendBtn = document.getElementById('sendImageBtn');
+            if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = '上传中...'; }
+
+            fetch('{{prefix "/api/room/"}}' + roomId + '/upload-images', {
+                method: 'POST',
+                body: formData
+            })
+            .then(function(r) { return r.json(); })
+            .then(function(res) {
+                if (res.success && res.data && res.data.length) {
+                    if (ws && ws.readyState === WebSocket.OPEN) {
+                        ws.send(JSON.stringify({ type: 'message', data: { content: JSON.stringify(res.data), type: 'image' } }));
+                    }
+                    pendingImages = [];
+                    renderImagePreview();
+                } else {
+                    alert(res.message || '上传失败');
+                }
+            })
+            .catch(function() { alert('上传失败'); })
+            .finally(function() {
+                if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = '发送图片(' + pendingImages.length + ')'; }
+            });
+        }
+
+        // 图片居中浮窗（lightbox）：点击聊天图片弹出，支持多图翻页、滚轮/双击缩放
+        var lightbox = document.getElementById('lightbox');
+        var lightboxImg = document.getElementById('lightboxImg');
+        var lightboxCount = document.getElementById('lightboxCount');
+        var lightboxUrls = [];
+        var lightboxIdx = 0;
+        var zoom = 1;
+
+        function resetZoom() { zoom = 1; lightboxImg.style.transform = ''; }
+
+        function showLightbox(urls, idx) {
+            lightboxUrls = urls;
+            lightboxIdx = idx;
+            renderLightboxImage();
+            lightbox.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function renderLightboxImage() {
+            var url = lightboxUrls[lightboxIdx];
+            lightboxImg.src = url;
+            lightboxImg.onerror = function() { lightboxImg.style.display = 'none'; };
+            lightboxImg.onload = function() { lightboxImg.style.display = 'block'; };
+            resetZoom();
+            lightboxCount.textContent = (lightboxIdx + 1) + ' / ' + lightboxUrls.length;
+            document.getElementById('lightboxPrev').style.display = lightboxUrls.length > 1 ? '' : 'none';
+            document.getElementById('lightboxNext').style.display = lightboxUrls.length > 1 ? '' : 'none';
+        }
+
+        function prevLightbox() { if (lightboxIdx > 0) { lightboxIdx--; renderLightboxImage(); } }
+        function nextLightbox() { if (lightboxIdx < lightboxUrls.length - 1) { lightboxIdx++; renderLightboxImage(); } }
+
+        function closeLightbox() {
+            lightbox.style.display = 'none';
+            lightboxImg.src = '';
+            document.body.style.overflow = '';
+        }
+
+        // 委托：点击聊天区任意图片时，收集同一条消息的全部图片
+        messages.addEventListener('click', function(e) {
+            var img = e.target;
+            if (!img.classList || !img.classList.contains('chat-img')) return;
+            var grid = img.closest('.img-grid');
+            var urls = grid ? Array.prototype.map.call(grid.querySelectorAll('img.chat-img'), function(i) { return i.src; }) : [img.src];
+            var idx = urls.indexOf(img.src);
+            showLightbox(urls, idx);
+        });
+
+        document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+        document.getElementById('lightboxMask').addEventListener('click', closeLightbox);
+        document.getElementById('lightboxPrev').addEventListener('click', prevLightbox);
+        document.getElementById('lightboxNext').addEventListener('click', nextLightbox);
+
+        // 滚轮缩放
+        lightboxImg.addEventListener('wheel', function(e) {
+            e.preventDefault();
+            var d = e.deltaY < 0 ? 0.15 : -0.15;
+            zoom = Math.min(5, Math.max(1, zoom + d));
+            if (zoom === 1) { lightboxImg.style.transform = ''; } else { lightboxImg.style.transform = 'scale(' + zoom + ')'; }
+        }, { passive: false });
+
+        // 双击缩放
+        lightboxImg.addEventListener('dblclick', function() {
+            zoom = zoom > 1 ? 1 : 2;
+            lightboxImg.style.transform = zoom > 1 ? 'scale(2)' : '';
+        });
+
+        // 键盘：Esc 关闭，左右键翻页
+        document.addEventListener('keydown', function(e) {
+            if (lightbox.style.display !== 'flex') return;
+            if (e.key === 'Escape') closeLightbox();
+            else if (e.key === 'ArrowLeft') prevLightbox();
+            else if (e.key === 'ArrowRight') nextLightbox();
+        });
+
+        connect();
+    </script>
+</body>
+</html>

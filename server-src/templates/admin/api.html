@@ -1,0 +1,711 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>接口文档 - 管理后台</title>
+    <link rel="stylesheet" href="{{prefix "/static/css/common.css"}}?v={{version}}">
+    <script src="{{prefix "/static/js/theme.js"}}?v={{version}}"></script>
+    <script src="{{prefix "/static/js/common.js"}}?v={{version}}"></script>
+    <link rel="stylesheet" href="{{prefix "/static/css/admin.css"}}?v={{version}}">
+</head>
+<body>
+    <div class="admin-layout">
+        {{template "partials/admin_sidebar.html" dict "activeTab" "api" "appName" .appName}}
+
+        <div class="admin-main">
+            {{template "partials/admin_header.html" dict "title" .title "breadcrumbFirst" "系统管理" "nickname" .nickname "userAvatar" .userAvatar}}
+
+            <main class="admin-content">
+                <div class="admin-page-title">
+                    <span>接口文档</span>
+                </div>
+
+                <div class="api-nav">
+                    <a href="#section-public-api" class="api-nav-item">公共接口</a>
+                    <a href="#section-websocket" class="api-nav-item">WebSocket API</a>
+                    <a href="#section-user-api" class="api-nav-item">用户接口</a>
+                    <a href="#section-room-api" class="api-nav-item">房间接口</a>
+                    <a href="#section-admin-api" class="api-nav-item">管理员接口</a>
+                    <a href="#section-gateway-api" class="api-nav-item">网关接口</a>
+                    <a href="#section-models" class="api-nav-item">数据模型</a>
+                </div>
+
+                <div id="section-websocket" class="admin-card api-section">
+                    <div class="admin-card-header"><h3>WebSocket API</h3></div>
+                    <div class="admin-card-body">
+                        <div class="api-desc">
+                            <p>实时聊天通过 WebSocket 连接实现，用于发送和接收消息、获取在线用户列表。</p>
+                        </div>
+
+                        <div class="api-subsection">
+                            <h4>连接地址</h4>
+                            <div class="form-item">
+                                <label class="form-label">地址格式</label>
+                                <input type="text" class="form-input" value="ws://{{.host}}/ws/chat?room_id=&lt;房间ID&gt;" readonly>
+                            </div>
+                            <div class="api-note">
+                                <strong>注意：</strong>WebSocket 连接需要先登录，通过 Session Cookie 进行身份验证。
+                            </div>
+                        </div>
+
+                        <div class="api-subsection">
+                            <h4>通用消息格式</h4>
+                            <p>所有 WebSocket 消息均采用以下 JSON 格式：</p>
+<pre class="code-block">{
+  "type": "消息类型",
+  "data": { ... }
+}</pre>
+                        </div>
+
+                        <div class="api-subsection">
+                            <h4>发送消息</h4>
+                            <div class="api-method">
+                                <span class="api-type ws">WS</span>
+                                <span class="api-name">发送聊天消息</span>
+                            </div>
+                            <p class="api-desc-text">向当前房间发送一条聊天消息</p>
+                            <h5>请求示例</h5>
+<pre class="code-block">{
+  "type": "message",
+  "data": {
+    "content": "你好，世界",
+    "type": "text"
+  }
+}</pre>
+                            <h5>请求参数</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>content</td><td>string</td><td>是</td><td>消息内容</td></tr>
+                                    <tr><td>type</td><td>string</td><td>否</td><td>消息类型，默认 text</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="api-subsection">
+                            <h4>接收事件</h4>
+
+                            <div class="api-event">
+                                <div class="api-event-title">
+                                    <span class="api-event-type">message</span>
+                                    <span>新消息通知</span>
+                                </div>
+                                <p>当房间内有新消息时推送</p>
+<pre class="code-block">{
+  "type": "message",
+  "data": {
+    "id": 1,
+    "roomId": 1,
+    "room_id": 1,
+    "userId": 1,
+    "user_id": 1,
+    "content": "你好，世界",
+    "type": "text",
+    "nickname": "用户昵称",
+    "username": "用户名",
+    "avatar": "/uploads/avatar.png",
+    "roomName": "房间名称",
+    "createdAt": "2026-01-01T12:00:00Z",
+    "created_at": "2026-01-01T12:00:00Z"
+  }
+}</pre>
+                            </div>
+
+                            <div class="api-event">
+                                <div class="api-event-title">
+                                    <span class="api-event-type">onlineUsers</span>
+                                    <span>在线用户列表</span>
+                                </div>
+                                <p>用户加入/离开房间时推送当前在线用户列表</p>
+<pre class="code-block">{
+  "type": "onlineUsers",
+  "data": [
+    {
+      "id": 1,
+      "nickname": "用户昵称",
+      "username": "用户名",
+      "avatar": "/uploads/avatar.png"
+    }
+  ]
+}</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-public-api" class="admin-card api-section">
+                    <div class="admin-card-header"><h3>公共接口</h3></div>
+                    <div class="admin-card-body">
+                        <div class="api-desc">
+                            <p>无需登录即可访问的公共接口。</p>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/api/public/settings</span>
+                                <span class="api-desc-short">获取公共设置</span>
+                            </div>
+                            <p class="api-desc-text">获取应用名称、版权信息等公共配置</p>
+                            <h5>响应示例</h5>
+<pre class="code-block">{
+  "success": true,
+  "data": {
+    "appName": "千盈助播",
+    "copyright": "千盈助播 © 版权所有"
+  }
+}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-user-api" class="admin-card api-section">
+                    <div class="admin-card-header"><h3>用户接口</h3></div>
+                    <div class="admin-card-body">
+                        <div class="api-desc">
+                            <p>用户登录、注册、个人资料相关接口，需要用户登录后访问（Session 认证）。</p>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/api/user/info</span>
+                                <span class="api-desc-short">获取当前登录用户信息</span>
+                            </div>
+                            <h5>响应示例</h5>
+<pre class="code-block">{
+  "success": true,
+  "data": {
+    "id": 1,
+    "username": "user1",
+    "nickname": "用户1",
+    "avatar": "/uploads/avatar.png",
+    "role": "user",
+    "createdAt": "2026-01-01T12:00:00Z"
+  }
+}</pre>
+                            <h5>错误响应</h5>
+<pre class="code-block">{
+  "success": false,
+  "message": "用户不存在"
+}</pre>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/api/rooms</span>
+                                <span class="api-desc-short">获取房间列表</span>
+                            </div>
+                            <h5>响应示例</h5>
+<pre class="code-block">{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "name": "房间1",
+      "description": "房间描述",
+      "createdAt": "2026-01-01T12:00:00Z"
+    }
+  ]
+}</pre>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/api/room/:id/messages</span>
+                                <span class="api-desc-short">获取房间全部消息</span>
+                            </div>
+                            <h5>路径参数</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>number</td><td>房间 ID</td></tr>
+                                </tbody>
+                            </table>
+                            <h5>响应示例</h5>
+<pre class="code-block">{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "roomId": 1,
+      "userId": 1,
+      "content": "消息内容",
+      "type": "text",
+      "createdAt": "2026-01-01T12:00:00Z"
+    }
+  ]
+}</pre>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/api/room/:id/latest-messages</span>
+                                <span class="api-desc-short">获取房间最新消息</span>
+                            </div>
+                            <h5>路径参数</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>number</td><td>房间 ID</td></tr>
+                                </tbody>
+                            </table>
+                            <h5>查询参数</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>limit</td><td>number</td><td>50</td><td>返回消息数量</td></tr>
+                                </tbody>
+                            </table>
+                            <h5>响应示例</h5>
+<pre class="code-block">{
+  "success": true,
+  "data": [
+    {
+      "id": 100,
+      "roomId": 1,
+      "userId": 1,
+      "content": "最新消息",
+      "type": "text",
+      "createdAt": "2026-01-01T12:00:00Z"
+    }
+  ]
+}</pre>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/api/settings</span>
+                                <span class="api-desc-short">获取系统设置</span>
+                            </div>
+                            <p class="api-desc-text">获取应用名称、版权信息等系统配置</p>
+                            <h5>响应示例</h5>
+<pre class="code-block">{
+  "success": true,
+  "data": {
+    "appName": "千盈助播",
+    "copyright": "千盈助播 © 版权所有"
+  }
+}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-room-api" class="admin-card api-section">
+                    <div class="admin-card-header"><h3>房间页面接口</h3></div>
+                    <div class="admin-card-body">
+                        <div class="api-desc">
+                            <p>房间登录、注册、登出等页面跳转接口。</p>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/room/login</span>
+                                <span class="api-desc-short">登录页面</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge post">POST</span>
+                                <span class="api-path">/room/login</span>
+                                <span class="api-desc-short">用户登录</span>
+                            </div>
+                            <p class="api-desc-text">表单提交，字段：username（用户名）、password（密码）</p>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/room/register</span>
+                                <span class="api-desc-short">注册页面</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge post">POST</span>
+                                <span class="api-path">/room/register</span>
+                                <span class="api-desc-short">用户注册</span>
+                            </div>
+                            <p class="api-desc-text">表单提交，字段：username（用户名）、password（密码）、nickname（昵称）</p>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/room/logout</span>
+                                <span class="api-desc-short">退出登录</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/room</span>
+                                <span class="api-desc-short">房间列表页（需登录）</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/room/:id</span>
+                                <span class="api-desc-short">房间聊天页（需登录）</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-admin-api" class="admin-card api-section">
+                    <div class="admin-card-header"><h3>管理员接口</h3></div>
+                    <div class="admin-card-body">
+                        <div class="api-desc">
+                            <p>管理员后台接口，需要管理员权限（Session 认证，role=admin）。</p>
+                        </div>
+
+                        <h4 class="api-group-title">用户管理</h4>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/api/users</span>
+                                <span class="api-desc-short">获取用户列表</span>
+                            </div>
+                            <h5>响应示例</h5>
+<pre class="code-block">{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "username": "admin",
+      "nickname": "管理员",
+      "avatar": "/uploads/avatar.png",
+      "role": "admin",
+      "createdAt": "2026-01-01T12:00:00Z"
+    }
+  ]
+}</pre>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge post">POST</span>
+                                <span class="api-path">/api/users</span>
+                                <span class="api-desc-short">创建用户</span>
+                            </div>
+                            <h5>请求体（JSON）</h5>
+<table class="api-table">
+    <thead>
+        <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+    </thead>
+    <tbody>
+        <tr><td>username</td><td>string</td><td>是</td><td>用户名</td></tr>
+        <tr><td>password</td><td>string</td><td>是</td><td>密码</td></tr>
+        <tr><td>nickname</td><td>string</td><td>否</td><td>昵称</td></tr>
+        <tr><td>role</td><td>string</td><td>否</td><td>角色：user / admin</td></tr>
+    </tbody>
+</table>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge put">PUT</span>
+                                <span class="api-path">/api/users/:id</span>
+                                <span class="api-desc-short">更新用户</span>
+                            </div>
+                            <h5>路径参数</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>number</td><td>用户 ID</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge delete">DELETE</span>
+                                <span class="api-path">/api/users/:id</span>
+                                <span class="api-desc-short">删除用户</span>
+                            </div>
+                            <h5>路径参数</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>number</td><td>用户 ID</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="api-note">
+                                <strong>注意：</strong>不能删除最后一个管理员用户，否则系统将无法管理。
+                            </div>
+                        </div>
+
+                        <h4 class="api-group-title">房间管理</h4>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge post">POST</span>
+                                <span class="api-path">/api/rooms</span>
+                                <span class="api-desc-short">创建房间</span>
+                            </div>
+                            <h5>请求体（JSON）</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>必填</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>name</td><td>string</td><td>是</td><td>房间名称</td></tr>
+                                    <tr><td>description</td><td>string</td><td>否</td><td>房间描述</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge put">PUT</span>
+                                <span class="api-path">/api/rooms/:id</span>
+                                <span class="api-desc-short">更新房间</span>
+                            </div>
+                            <h5>路径参数</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>number</td><td>房间 ID</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge delete">DELETE</span>
+                                <span class="api-path">/api/rooms/:id</span>
+                                <span class="api-desc-short">删除房间</span>
+                            </div>
+                            <h5>路径参数</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>number</td><td>房间 ID</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge delete">DELETE</span>
+                                <span class="api-path">/api/room/:id/messages</span>
+                                <span class="api-desc-short">清空房间消息</span>
+                            </div>
+                            <h5>路径参数</h5>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>参数</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>number</td><td>房间 ID</td></tr>
+                                </tbody>
+                            </table>
+                            <h5>响应示例</h5>
+<pre class="code-block">{
+  "success": true
+}</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-gateway-api" class="admin-card api-section">
+                    <div class="admin-card-header"><h3>网关接口</h3></div>
+                    <div class="admin-card-body">
+                        <div class="api-desc">
+                            <p>反向代理网关接口，仅限局域网访问（127.0.0.1 / 局域网 IP）。</p>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/gateway</span>
+                                <span class="api-desc-short">网关管理页面</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/gateway/api/status</span>
+                                <span class="api-desc-short">获取网关状态</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge post">POST</span>
+                                <span class="api-path">/gateway/api/start</span>
+                                <span class="api-desc-short">启动反向代理</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge post">POST</span>
+                                <span class="api-path">/gateway/api/stop</span>
+                                <span class="api-desc-short">停止反向代理</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge post">POST</span>
+                                <span class="api-path">/gateway/api/config</span>
+                                <span class="api-desc-short">更新网关配置</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/gateway/api/logs</span>
+                                <span class="api-desc-short">获取网关日志</span>
+                            </div>
+                        </div>
+
+                        <div class="api-item">
+                            <div class="api-method">
+                                <span class="method-badge get">GET</span>
+                                <span class="api-path">/gateway/api/certs</span>
+                                <span class="api-desc-short">获取 SSL 证书列表</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="section-models" class="admin-card api-section">
+                    <div class="admin-card-header"><h3>数据模型</h3></div>
+                    <div class="admin-card-body">
+
+                        <div class="api-subsection">
+                            <h4>User（用户）</h4>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>uint</td><td>用户 ID</td></tr>
+                                    <tr><td>username</td><td>string</td><td>用户名（唯一）</td></tr>
+                                    <tr><td>nickname</td><td>string</td><td>昵称</td></tr>
+                                    <tr><td>avatar</td><td>string</td><td>头像路径</td></tr>
+                                    <tr><td>role</td><td>string</td><td>角色：admin / user</td></tr>
+                                    <tr><td>createdAt</td><td>string</td><td>创建时间（ISO 8601）</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="api-subsection">
+                            <h4>Room（房间）</h4>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>uint</td><td>房间 ID</td></tr>
+                                    <tr><td>name</td><td>string</td><td>房间名称</td></tr>
+                                    <tr><td>description</td><td>string</td><td>房间描述</td></tr>
+                                    <tr><td>createdAt</td><td>string</td><td>创建时间（ISO 8601）</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="api-subsection">
+                            <h4>Message（消息）</h4>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>uint</td><td>消息 ID</td></tr>
+                                    <tr><td>roomId</td><td>uint</td><td>房间 ID</td></tr>
+                                    <tr><td>userId</td><td>uint</td><td>发送者用户 ID</td></tr>
+                                    <tr><td>content</td><td>string</td><td>消息内容</td></tr>
+                                    <tr><td>type</td><td>string</td><td>消息类型，默认 text</td></tr>
+                                    <tr><td>createdAt</td><td>string</td><td>创建时间（ISO 8601）</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="api-subsection">
+                            <h4>MessageDTO（消息 DTO - WebSocket 推送使用）</h4>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>uint</td><td>消息 ID</td></tr>
+                                    <tr><td>roomId / room_id</td><td>uint</td><td>房间 ID（驼峰+下划线双字段）</td></tr>
+                                    <tr><td>userId / user_id</td><td>uint</td><td>发送者用户 ID（驼峰+下划线双字段）</td></tr>
+                                    <tr><td>content</td><td>string</td><td>消息内容</td></tr>
+                                    <tr><td>type</td><td>string</td><td>消息类型</td></tr>
+                                    <tr><td>nickname</td><td>string</td><td>发送者昵称</td></tr>
+                                    <tr><td>username</td><td>string</td><td>发送者用户名</td></tr>
+                                    <tr><td>avatar</td><td>string</td><td>发送者头像</td></tr>
+                                    <tr><td>roomName</td><td>string</td><td>房间名称</td></tr>
+                                    <tr><td>createdAt / created_at</td><td>string</td><td>创建时间（驼峰+下划线双字段）</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="api-subsection">
+                            <h4>OnlineUser（在线用户）</h4>
+                            <table class="api-table">
+                                <thead>
+                                    <tr><th>字段</th><th>类型</th><th>说明</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>id</td><td>uint</td><td>用户 ID</td></tr>
+                                    <tr><td>nickname</td><td>string</td><td>用户昵称</td></tr>
+                                    <tr><td>username</td><td>string</td><td>用户名</td></tr>
+                                    <tr><td>avatar</td><td>string</td><td>用户头像</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.api-nav-item').forEach(function(item) {
+            item.addEventListener('click', function(e) {
+                e.preventDefault();
+                var target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

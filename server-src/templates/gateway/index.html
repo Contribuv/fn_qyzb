@@ -1,0 +1,718 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>公网访问网关</title>
+<link rel="stylesheet" href="{{.prefix}}/static/css/ui.css?v={{version}}">
+<link rel="stylesheet" href="{{.prefix}}/static/css/gateway.css?v={{version}}">
+<script src="{{.prefix}}/static/js/theme.js?v={{version}}"></script>
+</head>
+<body>
+<script>
+// 主题按钮：跟随飞牛系统主题（auto）→ 浅色 → 深色 三态循环
+(function () {
+    var MODE_LABEL = { auto: '跟随系统', light: '浅色模式', dark: '深色模式' };
+
+    function actualTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    }
+
+    function refreshThemeUI() {
+        var actual = actualTheme();
+        var mode = window.ThemeManager ? ThemeManager.getMode() : 'auto';
+        var label = MODE_LABEL[mode] || '跟随系统';
+        var sun = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
+        var moon = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+        var inner = actual === 'dark' ? sun : moon;
+
+        var icon = document.getElementById('themeIcon');
+        var labelEl = document.getElementById('themeLabel');
+        var sheetIcon = document.getElementById('sheetThemeIcon');
+        var sheetLabel = document.getElementById('sheetThemeLabel');
+        if (icon) icon.innerHTML = inner;
+        if (labelEl) labelEl.textContent = label;
+        if (sheetIcon) sheetIcon.innerHTML = inner;
+        if (sheetLabel) sheetLabel.textContent = label;
+
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', actual === 'dark' ? '#101216' : '#ffffff');
+    }
+
+    window.updateThemeIcon = refreshThemeUI;
+    window.toggleTheme = function () {
+        if (window.ThemeManager) ThemeManager.cycle();
+        refreshThemeUI();
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', refreshThemeUI);
+    } else {
+        refreshThemeUI();
+    }
+})();
+</script>
+
+<div class="gateway-page">
+    <div class="mac-body">
+
+        <aside class="mac-sidebar">
+            <div class="mac-sidebar-brand">
+                <div class="mac-sidebar-title">公网访问网关</div>
+            </div>
+
+            <nav class="mac-sidebar-nav">
+                <div class="mac-sidebar-item active" data-section="status" onclick="switchSection('status')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+                    </svg>
+                    运行状态
+                </div>
+                <div class="mac-sidebar-item" data-section="config" onclick="switchSection('config')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>
+                    </svg>
+                    反向代理
+                </div>
+                <div class="mac-sidebar-item mobile-hidden" data-section="logs" onclick="switchSection('logs')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                    实时日志
+                </div>
+                <div class="mac-sidebar-item mobile-hidden" data-section="help" onclick="switchSection('help')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <line x1="12" y1="16" x2="12" y2="12"/>
+                        <line x1="12" y1="8" x2="12.01" y2="8"/>
+                    </svg>
+                    帮助说明
+                </div>
+                <div class="mac-sidebar-item more-tab" data-more onclick="toggleMoreSheet()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="5" cy="12" r="1.5"/>
+                        <circle cx="12" cy="12" r="1.5"/>
+                        <circle cx="19" cy="12" r="1.5"/>
+                    </svg>
+                    <span>更多</span>
+                </div>
+            </nav>
+
+            <div class="mac-sidebar-version">
+                <a class="version-tag" href="https://github.com/Contribuv/fn_qyzb" target="_blank" rel="noopener noreferrer" title="在 GitHub 上查看项目">v{{.version}}</a>
+                <div class="theme-tab" onclick="toggleTheme()" title="切换主题">
+                    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                    <span id="themeLabel">跟随系统</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 移动端「更多」抽屉：收纳日志/帮助/主题 -->
+            <div class="more-sheet" id="moreSheet">
+                <div class="more-sheet-mask" onclick="closeMoreSheet()"></div>
+                <div class="more-sheet-panel">
+                    <div class="more-sheet-handle"></div>
+                    <div class="more-sheet-title">更多</div>
+                    <div class="more-sheet-grid">
+                        <div class="more-sheet-item" onclick="switchSection('logs'); closeMoreSheet()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <polyline points="14 2 14 8 20 8"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                            </svg>
+                            <span>实时日志</span>
+                        </div>
+                        <div class="more-sheet-item" onclick="switchSection('help'); closeMoreSheet()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="12" y1="16" x2="12" y2="12"/>
+                                <line x1="12" y1="8" x2="12.01" y2="8"/>
+                            </svg>
+                            <span>帮助说明</span>
+                        </div>
+                        <div class="more-sheet-item" onclick="toggleTheme()">
+                            <svg id="sheetThemeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                            </svg>
+                            <span id="sheetThemeLabel">跟随系统</span>
+                        </div>
+                    </div>
+                    <div class="more-sheet-version">
+                        <a class="version-tag" href="https://github.com/Contribuv/fn_qyzb" target="_blank" rel="noopener noreferrer" title="在 GitHub 上查看项目">v{{.version}} ↗</a>
+                    </div>
+                </div>
+            </div>
+
+        <main class="mac-main">
+            <header class="mac-header">
+                <div class="mac-header-text">
+                    <div class="mac-header-title" id="pageTitle">运行状态</div>
+                    <div class="mac-header-sub" id="pageSub">反向代理状态与访问地址</div>
+                </div>
+            </header>
+
+            <section class="mac-section active" id="section-status">
+                <div class="detail-list">
+                    <div class="detail-row">
+                        <div class="detail-key">运行状态</div>
+                        <div class="detail-val detail-val-inline">
+                            <span class="status-inline status-stopped" id="statusText"><span class="status-dot"></span>未启动</span>
+                            <button class="btn btn-primary btn-sm" id="openBtn" onclick="openAdmin()" style="display:none;">打开管理后台</button>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-key">公网地址</div>
+                        <div class="detail-val">
+                            <span class="url-line" id="urlBox" style="display:none;">
+                                <code id="proxyUrl">--</code>
+                                <button class="link-btn" onclick="copyUrl()">复制</button>
+                            </span>
+                            <span id="noUrl" class="detail-muted">启动后生成</span>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-key">内网地址</div>
+                        <div class="detail-val">
+                            <a class="text-link" id="localUrl" href="http://{{.localIp}}:{{.localPort}}/room" target="_blank">http://{{.localIp}}:{{.localPort}}/room</a>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-key">Windows 客户端</div>
+                        <div class="detail-val">
+                            <a class="text-link" href="https://github.com/Contribuv/fn_qyzb/releases/tag/mysetup" target="_blank" rel="noopener noreferrer">下载提词器</a>
+                        </div>
+                    </div>
+                    <div class="detail-row">
+                        <div class="detail-key">意见反馈</div>
+                        <div class="detail-val">
+                            <a class="text-link" href="https://www.infowe.site/projects/2#comment-652" target="_blank" rel="noopener noreferrer">前往项目页留言</a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mac-section" id="section-config">
+                <div class="gateway-card">
+                    <div class="form-item">
+                        <label class="form-label" for="domainSelect">域名</label>
+                        <select class="form-select" id="domainSelect" data-ui-select>
+                            <option value="">加载中...</option>
+                        </select>
+                        <div class="form-hint-warning">⚠ 需要开启飞牛 DDNS，才能使用该功能</div>
+                    </div>
+
+                    <div class="form-item">
+                        <label class="form-label" for="portInput">HTTPS 端口</label>
+                        <div class="port-input-row">
+                            <div class="ui-number">
+                                <button type="button" class="ui-number-btn" onclick="stepPort(-1)" aria-label="减小端口">−</button>
+                                <input type="number" class="ui-number-input port-input" id="portInput" value="5558" min="1" max="65535" inputmode="numeric">
+                                <button type="button" class="ui-number-btn" onclick="stepPort(1)" aria-label="增大端口">+</button>
+                            </div>
+                            <span class="port-status port-status-checking" id="portStatus">
+                                <span class="port-status-dot"></span>
+                                <span class="port-status-text" id="portStatusText">检测中...</span>
+                            </span>
+                        </div>
+                        <div class="port-suggest" id="portSuggest">
+                            <span class="port-suggest-text">端口被占用，试试：</span>
+                            <button class="port-suggest-btn" id="suggestBtn1">7787</button>
+                            <button class="port-suggest-btn" id="suggestBtn2">7788</button>
+                        </div>
+                        <div class="form-hint-warning">⚠ 路由器需将该端口转发到 NAS 内网 IP，否则外网无法访问</div>
+                    </div>
+
+                    <div class="action-row">
+                        <button class="btn btn-primary" id="startBtn" onclick="startProxy()">启动反向代理</button>
+                        <button class="btn btn-danger" id="stopBtn" onclick="stopProxy()" style="display:none;">停止</button>
+                        <button class="btn btn-default" onclick="refreshCerts()">刷新证书</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mac-section" id="section-logs">
+                <div class="log-box" id="logBox">
+                    <div class="log-line log-info">[系统] 等待反向代理启动...</div>
+                </div>
+            </section>
+
+            <section class="mac-section" id="section-help">
+                <div class="info-box">
+                    <ul>
+                        <li>桌面端在外网环境也能连接使用（远程提词）</li>
+                        <li>手机、平板等移动设备通过浏览器随时访问</li>
+                        <li>HTTPS 加密传输，保障数据安全</li>
+                        <li>支持多终端同时在线协作</li>
+                    </ul>
+                </div>
+                <p class="help-note">
+                    请确保路由器已配置端口转发，将 HTTPS 端口映射到此飞牛 NAS。
+                </p>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script src="{{.prefix}}/static/js/ui.js?v={{version}}"></script>
+<script>
+const SECTION_META = {
+    status: { title: '运行状态', sub: '反向代理状态与访问地址' },
+    config: { title: '反向代理配置', sub: '配置域名与 HTTPS 端口' },
+    logs: { title: '实时日志', sub: '反向代理运行日志，每 3 秒刷新' },
+    help: { title: '帮助说明', sub: '使用前请先确认路由器和 DDNS 配置' }
+};
+
+function switchSection(name) {
+    document.querySelectorAll('.mac-section').forEach(s => s.classList.remove('active'));
+    const section = document.getElementById('section-' + name);
+    if (section) section.classList.add('active');
+
+    // 侧边栏高亮：直接命中的 tab 高亮；日志/帮助归到「更多」tab
+    document.querySelectorAll('.mac-sidebar-item[data-section]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-section') === name);
+    });
+    const moreGroup = ['logs', 'help'];
+    const moreTab = document.querySelector('.mac-sidebar-item[data-more]');
+    if (moreTab) moreTab.classList.toggle('active', moreGroup.indexOf(name) >= 0);
+
+    const meta = SECTION_META[name];
+    const titleEl = document.getElementById('pageTitle');
+    const subEl = document.getElementById('pageSub');
+    if (meta && titleEl) titleEl.textContent = meta.title;
+    if (meta && subEl) subEl.textContent = meta.sub;
+
+    const main = document.querySelector('.mac-main');
+    if (main) main.scrollTop = 0;
+    closeMoreSheet();
+}
+
+// 移动端「更多」抽屉开关
+function toggleMoreSheet() {
+    const sheet = document.getElementById('moreSheet');
+    if (!sheet) return;
+    sheet.classList.toggle('open');
+}
+
+function closeMoreSheet() {
+    const sheet = document.getElementById('moreSheet');
+    if (sheet) sheet.classList.remove('open');
+}
+
+const gatewayPrefix = '{{.prefix}}';
+let isRunning = false;
+let currentDomain = '';
+let currentPort = 5558;
+let portCheckTimer = null;
+let uiLocked = false;
+let uiLockTimer = null;
+
+function apiPath(suffix) {
+    if (window.location.pathname.indexOf(gatewayPrefix) === 0) {
+        return gatewayPrefix + '/gateway' + suffix;
+    }
+    return '/gateway' + suffix;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (window.ThemeManager) ThemeManager.onChange(updateThemeIcon);
+    updateThemeIcon();
+    loadCerts();
+    poll();
+    setInterval(poll, 3000);
+    initPortCheck();
+});
+
+// 端口步进按钮
+function stepPort(delta) {
+    if (isRunning) return;
+    const input = document.getElementById('portInput');
+    if (!input) return;
+    let value = parseInt(input.value, 10);
+    if (!value || value < 1) value = 5558;
+    value = Math.min(65535, Math.max(1, value + delta));
+    input.value = value;
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+let polling = false;
+async function poll() {
+    if (polling) return;
+    polling = true;
+    try {
+        await loadStatus();
+        await loadLogs();
+    } finally {
+        polling = false;
+    }
+}
+
+function lockUI(seconds) {
+    uiLocked = true;
+    if (uiLockTimer) clearTimeout(uiLockTimer);
+    uiLockTimer = setTimeout(() => { uiLocked = false; }, seconds * 1000);
+}
+
+function initPortCheck() {
+    const portInput = document.getElementById('portInput');
+    if (!portInput) return;
+
+    portInput.addEventListener('input', function() {
+        if (isRunning) return;
+        if (portCheckTimer) clearTimeout(portCheckTimer);
+        setPortStatus('checking', '检测中...');
+        portCheckTimer = setTimeout(() => {
+            const port = parseInt(portInput.value);
+            if (port && port > 0 && port <= 65535) {
+                checkPort(port);
+            } else {
+                setPortStatus('invalid', '端口无效');
+            }
+        }, 300);
+    });
+
+    setTimeout(() => {
+        if (!isRunning) {
+            const port = parseInt(portInput.value);
+            if (port && port > 0 && port <= 65535) checkPort(port);
+        }
+    }, 500);
+
+    ['suggestBtn1', 'suggestBtn2'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        btn.addEventListener('click', function() {
+            if (isRunning) return;
+            const port = parseInt(this.textContent);
+            portInput.value = port;
+            checkPort(port);
+        });
+    });
+}
+
+async function loadCerts() {
+    const select = document.getElementById('domainSelect');
+    try {
+        const res = await fetch(apiPath('/api/certs')).then(r => r.json());
+        select.innerHTML = '';
+        if (res.certs && res.certs.length > 0) {
+            const seen = new Set();
+            res.certs.forEach(cert => {
+                const sans = cert.sans || [];
+                sans.forEach(san => {
+                    if (!seen.has(san)) {
+                        seen.add(san);
+                        const opt = document.createElement('option');
+                        opt.value = san;
+                        opt.textContent = san + (cert.expired ? ' (已过期)' : '');
+                        select.appendChild(opt);
+                    }
+                });
+            });
+            if (currentDomain) {
+                select.value = currentDomain;
+            }
+        } else {
+            const opt = document.createElement('option');
+            opt.value = '';
+            opt.textContent = '暂无可用证书，请先在飞牛系统中申请';
+            select.appendChild(opt);
+        }
+        if (window.UI) UI.syncSelect(select);
+    } catch(e) {
+        console.error('加载证书失败', e);
+    }
+}
+
+async function refreshCerts() {
+    await loadCerts();
+    addLog('success', '证书列表已刷新');
+    if (window.UI) UI.toast('证书列表已刷新', 'success');
+}
+
+async function loadStatus() {
+    try {
+        const res = await fetch(apiPath('/api/status')).then(r => r.json());
+        if (uiLocked) return;
+        const wasRunning = isRunning;
+        isRunning = res.running || false;
+        currentDomain = res.domain || '';
+        currentPort = res.port || 5558;
+        updateUI();
+        if (isRunning !== wasRunning) {
+            lastLogSignature = '';
+        }
+    } catch(e) {
+        console.error('加载状态失败', e);
+    }
+}
+
+function updateUI() {
+    const statusText = document.getElementById('statusText');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const urlBox = document.getElementById('urlBox');
+    const noUrl = document.getElementById('noUrl');
+    const openBtn = document.getElementById('openBtn');
+    const portInput = document.getElementById('portInput');
+
+    if (isRunning) {
+        portInput.value = currentPort;
+        portInput.disabled = true;
+        statusText.className = 'status-inline status-running';
+        statusText.innerHTML = '<span class="status-dot"></span>运行中';
+        startBtn.style.display = 'none';
+        stopBtn.style.display = 'inline-flex';
+        urlBox.style.display = 'flex';
+        noUrl.style.display = 'none';
+        openBtn.style.display = 'inline-flex';
+
+        setPortStatus('available', '反代运行中');
+        hideSuggest();
+
+        const url = `https://${currentDomain}:${currentPort}`;
+        document.getElementById('proxyUrl').textContent = url;
+    } else {
+        portInput.disabled = false;
+        statusText.className = 'status-inline status-stopped';
+        statusText.innerHTML = '<span class="status-dot"></span>未启动';
+        startBtn.style.display = 'inline-flex';
+        stopBtn.style.display = 'none';
+        urlBox.style.display = 'none';
+        noUrl.style.display = 'inline';
+        openBtn.style.display = 'none';
+    }
+}
+
+async function checkPort(port) {
+    if (isRunning) {
+        setPortStatus('available', '反代运行中');
+        hideSuggest();
+        return;
+    }
+    try {
+        const res = await fetch(apiPath('/api/check-port?port=' + port)).then(r => r.json());
+        if (isRunning) {
+            setPortStatus('available', '反代运行中');
+            hideSuggest();
+            return;
+        }
+        if (res.available) {
+            setPortStatus('available', '端口可用');
+            hideSuggest();
+        } else {
+            setPortStatus('unavailable', res.message || '端口被占用');
+            if (res.suggested_port) {
+                showSuggest(res.suggested_port);
+            } else {
+                hideSuggest();
+            }
+        }
+    } catch(e) {
+        setPortStatus('unknown', '检测失败');
+        hideSuggest();
+    }
+}
+
+function setPortStatus(status, text) {
+    const statusEl = document.getElementById('portStatus');
+    const textEl = document.getElementById('portStatusText');
+    if (!statusEl || !textEl) return;
+    statusEl.className = 'port-status port-status-' + status;
+    textEl.textContent = text;
+}
+
+function showSuggest(suggestedPort) {
+    const suggestEl = document.getElementById('portSuggest');
+    const btn1 = document.getElementById('suggestBtn1');
+    const btn2 = document.getElementById('suggestBtn2');
+    if (!suggestEl) return;
+    suggestEl.style.display = 'flex';
+    if (btn1) { btn1.textContent = suggestedPort; btn1.style.display = 'inline-block'; }
+    if (btn2) { btn2.textContent = suggestedPort + 1; btn2.style.display = 'inline-block'; }
+}
+
+function hideSuggest() {
+    const suggestEl = document.getElementById('portSuggest');
+    if (suggestEl) suggestEl.style.display = 'none';
+}
+
+async function startProxy() {
+    const domain = document.getElementById('domainSelect').value;
+    const port = parseInt(document.getElementById('portInput').value) || 5558;
+
+    if (!domain) { UI.toast('请选择域名', 'error'); return; }
+    if (!port || port < 1 || port > 65535) { UI.toast('请输入有效的端口号', 'error'); return; }
+
+    setPortStatus('checking', '启动中...');
+
+    try {
+        const res = await fetch(apiPath('/api/start'), {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ domain, port })
+        }).then(r => r.json());
+
+        if (res.success) {
+            isRunning = true;
+            currentDomain = domain;
+            currentPort = port;
+            updateUI();
+            lockUI(8);
+            const logBox = document.getElementById('logBox');
+            logBox.innerHTML = '';
+            addLog('info', '反向代理启动中...');
+            lastLogSignature = 'empty';
+            UI.toast('反向代理已启动', 'success');
+            poll();
+        } else {
+            const msg = res.message || '未知错误';
+            UI.toast('启动失败：' + msg, 'error');
+            addLog('error', '启动失败：' + msg);
+            setPortStatus('unavailable', msg);
+            checkPort(port);
+        }
+    } catch(e) {
+        UI.toast('启动请求失败', 'error');
+        setPortStatus('unknown', '请求失败');
+    }
+}
+
+async function stopProxy() {
+    const confirmed = await UI.confirm({
+        title: '停止反向代理',
+        message: '停止后公网地址将无法访问，确定要停止吗？',
+        confirmText: '停止',
+        danger: true
+    });
+    if (!confirmed) return;
+
+    try {
+        const res = await fetch(apiPath('/api/stop'), { method: 'POST' }).then(r => r.json());
+        if (res.success) {
+            isRunning = false;
+            updateUI();
+            lockUI(8);
+            const logBox = document.getElementById('logBox');
+            logBox.innerHTML = '';
+            addLog('info', '反向代理已停止');
+            lastLogSignature = 'empty';
+            UI.toast('反向代理已停止', 'success');
+            setTimeout(() => {
+                const port = parseInt(document.getElementById('portInput').value);
+                if (port) checkPort(port);
+            }, 2000);
+        }
+    } catch(e) {
+        console.error('停止失败', e);
+        UI.toast('停止失败，请重试', 'error');
+    }
+}
+
+let lastLogSignature = 'empty';
+
+function logSignature(logs) {
+    if (!logs || logs.length === 0) return 'empty';
+    const last = logs[logs.length - 1];
+    return (last.time || last.Time || '') + '|' + (last.msg || last.Msg || '');
+}
+
+async function loadLogs() {
+    try {
+        const res = await fetch(apiPath('/api/logs?limit=50')).then(r => r.json());
+        if (!res.logs) return;
+        const logBox = document.getElementById('logBox');
+        if (!logBox) return;
+
+        const sig = logSignature(res.logs);
+        if (sig === lastLogSignature) return;
+        lastLogSignature = sig;
+
+        logBox.innerHTML = '';
+        if (res.logs.length === 0) {
+            const line = document.createElement('div');
+            line.className = isRunning ? 'log-line log-info' : 'log-line';
+            line.textContent = isRunning ? '[系统] 反向代理运行中...' : '[系统] 等待反向代理启动...';
+            logBox.appendChild(line);
+        } else {
+            res.logs.forEach(entry => appendLogEntry(logBox, entry));
+        }
+        logBox.scrollTop = logBox.scrollHeight;
+    } catch(e) { /* 静默失败 */ }
+}
+
+function appendLogEntry(logBox, entry) {
+    const rawLevel = (entry.level || entry.Level || 'INFO').toUpperCase();
+    let type = 'info';
+    if (rawLevel === 'ERROR') type = 'error';
+    else if (rawLevel === 'SUCCESS') type = 'success';
+    else if (rawLevel === 'WARN') type = 'warn';
+    else if (rawLevel === 'DEBUG') type = 'debug';
+    const msg = entry.msg || entry.Msg || entry.message || '';
+    const time = entry.time || entry.Time || '';
+    const line = document.createElement('div');
+    line.className = 'log-line log-' + type;
+    line.textContent = time ? `[${time}] ${msg}` : msg;
+    logBox.appendChild(line);
+}
+
+function addLog(type, msg) {
+    const logBox = document.getElementById('logBox');
+    if (logBox.children.length === 1 && logBox.children[0].textContent.indexOf('[系统]') === 0) {
+        logBox.innerHTML = '';
+    }
+    const line = document.createElement('div');
+    line.className = 'log-line log-' + type;
+    const time = new Date().toLocaleTimeString();
+    line.textContent = `[${time}] ${msg}`;
+    logBox.appendChild(line);
+    logBox.scrollTop = logBox.scrollHeight;
+}
+
+async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch (e) {
+        // 非安全上下文降级方案
+        try {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            const ok = document.execCommand('copy');
+            ta.remove();
+            return ok;
+        } catch (err) {
+            return false;
+        }
+    }
+}
+
+async function copyUrl() {
+    const url = document.getElementById('proxyUrl').textContent;
+    const ok = await copyText(url);
+    if (ok) {
+        UI.toast('地址已复制到剪贴板', 'success');
+        addLog('success', '地址已复制到剪贴板');
+    } else {
+        UI.toast('复制失败，请手动复制', 'error');
+    }
+}
+
+function openAdmin() {
+    const url = document.getElementById('proxyUrl').textContent;
+    window.open(url + '/admin', '_blank');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{.title}} - {{.appName}}</title>
+    <link rel="stylesheet" href="{{prefix "/static/css/common.css"}}?v={{version}}">
+    <script src="{{prefix "/static/js/theme.js"}}?v={{version}}"></script>
+    <script src="{{prefix "/static/js/common.js"}}?v={{version}}"></script>
+    {{block "head" .}}{{end}}
+</head>
+<body>
+    <div id="app">
+        {{block "content" .}}{{end}}
+    </div>
+    {{block "scripts" .}}{{end}}
+</body>
+</html>
